@@ -237,3 +237,107 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
 });
+
+// ---- The four screen states (see SANJAY_BRIEF.md "Every screen: the four states") ----------
+
+/** Centered spinner that fills the space, so nothing jumps when data arrives. */
+export function LoadingState({ label }: { label?: string }) {
+  return (
+    <View style={stateStyles.center} accessibilityLabel={label ?? 'Loading'}>
+      <ActivityIndicator color={colors.electric} size="large" />
+      {label ? <Text style={stateStyles.caption}>{label}</Text> : null}
+    </View>
+  );
+}
+
+/** Friendly empty line plus the next action. */
+export function EmptyState({
+  message,
+  actionLabel,
+  onAction,
+}: {
+  message: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}) {
+  return (
+    <View style={stateStyles.center}>
+      <Text style={stateStyles.message}>{message}</Text>
+      {actionLabel && onAction ? (
+        <View style={stateStyles.action}>
+          <Button label={actionLabel} onPress={onAction} fullWidth={false} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** Error from lib (safe to show) plus "Try again". Never a blank screen. */
+export function ErrorState({
+  message,
+  onRetry,
+  extra,
+}: {
+  message: string;
+  onRetry?: () => void;
+  extra?: ReactNode;
+}) {
+  return (
+    <View style={stateStyles.center}>
+      <Notice tone="error">{message}</Notice>
+      {onRetry ? (
+        <View style={stateStyles.action}>
+          <Button label="Try again" onPress={onRetry} variant="secondary" fullWidth={false} />
+        </View>
+      ) : null}
+      {extra}
+    </View>
+  );
+}
+
+/** Small "Demo mode" pill for tab headers. Renders nothing outside demo mode. */
+export function DemoBadge({ visible }: { visible: boolean }) {
+  if (!visible) return null;
+  return (
+    <View style={stateStyles.badge} accessibilityLabel="Demo mode">
+      <Text style={stateStyles.badgeText}>Demo mode</Text>
+    </View>
+  );
+}
+
+/** Tab page heading with an optional demo badge on the right. */
+export function TabHeader({ title, demo }: { title: string; demo: boolean }) {
+  return (
+    <View style={stateStyles.header}>
+      <Text style={styles.title}>{title}</Text>
+      <DemoBadge visible={demo} />
+    </View>
+  );
+}
+
+const stateStyles = StyleSheet.create({
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.lg,
+    gap: spacing.md,
+  },
+  caption: { color: colors.textMuted, fontSize: 14 },
+  message: { color: colors.textMuted, fontSize: 16, lineHeight: 23, textAlign: 'center' },
+  action: { marginTop: spacing.sm },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  badge: {
+    marginTop: spacing.md,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.warn,
+  },
+  badgeText: { color: colors.warn, fontSize: 11, fontWeight: '700', letterSpacing: 0.5 },
+});

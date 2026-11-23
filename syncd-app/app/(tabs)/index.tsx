@@ -1,208 +1,213 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { PetView } from '@/components/PetView';
+import { SongCard } from '@/components/SongCard';
+import { SpotifyAttribution, spotifyTrackUrl } from '@/components/SpotifyAttribution';
+import { Button, ErrorState, LoadingState, Screen, TabHeader } from '@/components/ui';
+import { colors, radius, spacing } from '@/constants/theme';
+import { isDemoMode } from '@/lib/mockData';
+import {
+  PET_RULES,
+  getMyCheckIns,
+  getMyKeepsakes,
+  getMyPet,
+  todayLocal,
+  type CheckIn,
+  type KeepsakeKey,
+  type PetState,
+} from '@/lib/pet';
+import { scheduleDailyReminder } from '@/lib/notifications';
+import { getSpotifyStatus } from '@/lib/spotify';
 
-import { AlbumCard } from '@/components/AlbumCard';
-import { PlaylistCard } from '@/components/PlaylistCard';
-import { ProfileAvatar } from '@/components/ProfileAvatar';
-import { SectionHeader } from '@/components/SectionHeader';
-import { colors, spacing } from '@/constants/theme';
-import { useAuth } from '@/context/auth';
+// Pet (home tab). Also the gate after login: no Spotify -> Connect Spotify, no pet -> Adopt.
 
-type Album = {
-  id: string;
-  name: string;
-  image: string;
-  subtitle: string;
-};
-
-const playlists = [
-  { id: '1', name: 'Liked Songs', image: 'https://picsum.photos/200?31' },
-  { id: '2', name: 'Chill Vibes', image: 'https://picsum.photos/200?32' },
-  { id: '3', name: 'Daily Mix', image: 'https://picsum.photos/200?33' },
-  { id: '4', name: 'Late Night Drive', image: 'https://picsum.photos/200?34' },
-  { id: '5', name: 'Focus Flow', image: 'https://picsum.photos/200?35' },
-  { id: '6', name: 'On Repeat', image: 'https://picsum.photos/200?36' },
+const KEEPSAKE_SLOTS: { key: KeepsakeKey; label: string; icon: 'ribbon-outline' | 'snow-outline' | 'headset-outline' }[] = [
+  { key: 'week_together', label: '7 check-ins', icon: 'ribbon-outline' },
+  { key: 'two_weeks_together', label: '14 check-ins', icon: 'snow-outline' },
+  { key: 'month_together', label: '30 check-ins', icon: 'headset-outline' },
 ];
 
-const recentlyPlayed: Album[] = [
-  {
-    id: '1',
-    name: 'Daily Mix',
-    image: 'https://picsum.photos/300?41',
-    subtitle: 'Your daily rotation',
-  },
-  {
-    id: '2',
-    name: 'Chill Vibes',
-    image: 'https://picsum.photos/300?42',
-    subtitle: 'Relax and unwind',
-  },
-  {
-    id: '3',
-    name: 'Late Night Drive',
-    image: 'https://picsum.photos/300?43',
-    subtitle: 'Songs for the road',
-  },
-  {
-    id: '4',
-    name: 'Focus Flow',
-    image: 'https://picsum.photos/300?44',
-    subtitle: 'Stay in the zone',
-  },
-];
+type Loaded = { state: PetState; today: CheckIn | null; keepsakes: KeepsakeKey[] };
 
-const madeForYou: Album[] = [
-  {
-    id: '1',
-    name: 'Discover Weekly',
-    image: 'https://picsum.photos/300?51',
-    subtitle: 'Fresh music for you',
-  },
-  {
-    id: '2',
-    name: 'Daily Mix 1',
-    image: 'https://picsum.photos/300?52',
-    subtitle: 'Picked for your taste',
-  },
-  {
-    id: '3',
-    name: 'Your Chill Mix',
-    image: 'https://picsum.photos/300?53',
-    subtitle: 'Your laid-back favorites',
-  },
-  {
-    id: '4',
-    name: 'Release Radar',
-    image: 'https://picsum.photos/300?54',
-    subtitle: 'New releases to explore',
-  },
-];
+export default function PetScreen() {
+  const [data, setData] = useState<Loaded | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-function AlbumRow({ albums }: { albums: Album[] }) {
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      const spotify = await getSpotifyStatus();
+      if (!spotify.connected) {
+        router.replace('/connect-spotify');
+        return;
+      }
+      const state = await getMyPet();
+      if (!state) {
+        router.replace('/adopt');
+        return;
+      }
+      const [todayRows, keepsakes] = await Promise.all([
+        state.pet.checkedInToday ? getMyCheckIns(todayLocal(), todayLocal()) : Promise.resolve([]),
+        getMyKeepsakes(),
+      ]);
+      // Keep the one pending reminder in step with today (no-op unless the user opted in).
+      scheduleDailyReminder({ petName: state.pet.name, checkedInToday: state.pet.checkedInToday }).catch(() => {});
+      setData({ state, today: todayRows[0] ?? null, keepsakes: keepsakes.map((k) => k.key) });
+    } catch (e: any) {
+      setError(e?.message ?? 'Something went wrong loading your pet.');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  // Reload whenever the tab comes back into view (e.g. after the check-in modal closes).
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load])
+  );
+
+  if (loading && !data) {
+    return (
+      <Screen>
+        <TabHeader title="Pet" demo={isDemoMode} />
+        <LoadingState />
+      </Screen>
+    );
+  }
+
+  if (error && !data) {
+    return (
+      <Screen>
+        <TabHeader title="Pet" demo={isDemoMode} />
+        <ErrorState message={error} onRetry={() => { setLoading(true); load(); }} />
+      </Screen>
+    );
+  }
+
+  if (!data) return null;
+  const { pet, streak } = data.state;
+
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.albumRow}
-    >
-      {albums.map((album) => (
-        <AlbumCard
-          key={album.id}
-          title={album.name}
-          subtitle={album.subtitle}
-          imageUrl={album.image}
-          width={155}
-        />
-      ))}
-    </ScrollView>
+    <Screen>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} tintColor={colors.electric} onRefresh={() => { setRefreshing(true); load(); }} />
+        }
+      >
+        <TabHeader title="Pet" demo={isDemoMode} />
+
+        <View style={styles.petArea}>
+          <PetView
+            stage={pet.stage}
+            mood={pet.mood}
+            colorKey={pet.colorKey}
+            missedDays={pet.missedDays}
+            growth={pet.growth}
+          />
+          <Text style={styles.name}>{pet.name}</Text>
+          <Text style={styles.streak}>
+            {streak.current} {streak.current === 1 ? 'day' : 'days'} in a row
+          </Text>
+          <View style={styles.pills}>
+            <Pill icon="bed-outline" text={`${streak.skipDaysAvailable} skip ${streak.skipDaysAvailable === 1 ? 'day' : 'days'} saved`} />
+            {pet.nextStageAt ? (
+              <Pill icon="sparkles-outline" text={`${Math.max(0, pet.nextStageAt - pet.growth)} more to grow up`} />
+            ) : null}
+          </View>
+          {streak.skipDayPending ? (
+            <Text style={styles.gentle}>Yesterday was a skip day, your streak is safe.</Text>
+          ) : null}
+        </View>
+
+        {pet.checkedInToday ? (
+          <View style={styles.todayBox}>
+            <Text style={styles.sectionTitle}>Today's song</Text>
+            {data.today?.trackName ? (
+              <>
+                <SongCard
+                  size="card"
+                  trackName={data.today.trackName}
+                  artistName={data.today.artistName ?? ''}
+                  albumArtUrl={data.today.albumArtUrl}
+                />
+                <SpotifyAttribution url={spotifyTrackUrl(data.today.spotifyTrackId)} />
+              </>
+            ) : null}
+            <Text style={styles.seeYou}>See you tomorrow</Text>
+          </View>
+        ) : (
+          <Button label="Today's check-in" size="lg" onPress={() => router.push('/check-in/song')} />
+        )}
+
+        <Text style={styles.sectionTitle}>Keepsakes</Text>
+        <View style={styles.shelf}>
+          {KEEPSAKE_SLOTS.map((slot) => {
+            const have = data.keepsakes.includes(slot.key);
+            return (
+              <View key={slot.key} style={[styles.slot, have && styles.slotHave]}>
+                <Ionicons name={slot.icon} size={28} color={have ? colors.text : colors.textFaint} />
+                <Text style={styles.slotText}>{have ? slot.label : 'Soon'}</Text>
+              </View>
+            );
+          })}
+        </View>
+        <Text style={styles.caption}>
+          Keepsakes arrive at {Object.values(PET_RULES.keepsakes).join(', ')} check-ins together.
+        </Text>
+      </ScrollView>
+    </Screen>
   );
 }
 
-export default function HomeScreen() {
-  const { user } = useAuth();
-
-  const displayName =
-    user?.user_metadata?.display_name ||
-    user?.user_metadata?.username ||
-    user?.email ||
-    'User';
-
+function Pill({ icon, text }: { icon: 'bed-outline' | 'sparkles-outline'; text: string }) {
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.content}
-      >
-        {/* Header */}
-        <View style={styles.header}>
-          <ProfileAvatar
-            name={displayName}
-            size={42}
-            onPress={() => router.push('/(tabs)/profile')}
-          />
-
-          <View style={styles.greetingContainer}>
-            <Text style={styles.greeting}>Good Morning</Text>
-          </View>
-        </View>
-
-        {/* Playlist grid */}
-        <View style={styles.playlistGrid}>
-          {playlists.map((playlist) => (
-            <View key={playlist.id} style={styles.playlistItem}>
-              <PlaylistCard
-                name={playlist.name}
-                image={playlist.image}
-              />
-            </View>
-          ))}
-        </View>
-
-        {/* Recently played */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeading}>
-            <SectionHeader title="Recently Played" />
-          </View>
-          <AlbumRow albums={recentlyPlayed} />
-        </View>
-
-        {/* Made for you */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeading}>
-            <SectionHeader title="Made For You" />
-          </View>
-          <AlbumRow albums={madeForYou} />
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+    <View style={styles.pill}>
+      <Ionicons name={icon} size={14} color={colors.textMuted} />
+      <Text style={styles.pillText}>{text}</Text>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.void,
-  },
-  content: {
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.xl,
-  },
-  header: {
+  content: { paddingBottom: spacing.xl, gap: spacing.md },
+  petArea: { alignItems: 'center', gap: spacing.xs, marginVertical: spacing.md },
+  name: { color: colors.text, fontSize: 26, fontWeight: '800' },
+  streak: { color: colors.textMuted, fontSize: 16, fontWeight: '600' },
+  pills: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm, flexWrap: 'wrap', justifyContent: 'center' },
+  pill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    marginBottom: spacing.lg,
+    gap: 4,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
   },
-  greetingContainer: {
+  pillText: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
+  gentle: { color: colors.textMuted, fontSize: 14, marginTop: spacing.sm, textAlign: 'center' },
+  todayBox: { gap: spacing.sm },
+  sectionTitle: { color: colors.text, fontSize: 18, fontWeight: '700', marginTop: spacing.sm },
+  seeYou: { color: colors.electricGlow, fontSize: 16, fontWeight: '700', textAlign: 'center', marginTop: spacing.sm },
+  shelf: { flexDirection: 'row', gap: spacing.sm },
+  slot: {
     flex: 1,
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.borderStrong,
   },
-  greeting: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  playlistGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    rowGap: spacing.sm,
-    marginBottom: spacing.xl,
-  },
-  playlistItem: {
-    width: '48%',
-  },
-  section: {
-    marginBottom: spacing.xl,
-  },
-  sectionHeading: {
-    marginHorizontal: spacing.md,
-  },
-  albumRow: {
-    paddingHorizontal: spacing.md,
-    gap: spacing.md,
-  },
+  slotHave: { borderStyle: 'solid', backgroundColor: colors.surface },
+  slotText: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
+  caption: { color: colors.textFaint, fontSize: 12, textAlign: 'center' },
 });
