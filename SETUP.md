@@ -104,7 +104,7 @@ the phone (it resets when the app restarts).
 Expo Go uses `exp://` addresses, so Spotify can't redirect back to it, and Expo Go
 doesn't support notifications properly since SDK 53. Real testing uses our own
 **development build**, which registers the `syncd://` scheme. The Spotify Dashboard
-must have the redirect URI `syncd://spotify-auth` registered.
+must have the redirect URI `syncd://spotify-callback` registered.
 
 **Option A: cloud build with EAS (no Android Studio needed)**
 

@@ -12,12 +12,12 @@ import { SPOTIFY_CLIENT_ID, SPOTIFY_DISCOVERY, SPOTIFY_SCOPES, connectSpotify } 
 
 // Connect Spotify with PKCE. The app NEVER exchanges the code or sees tokens: it sends
 // code + codeVerifier + redirectUri to Maurice's spotify-auth Edge Function (connectSpotify()).
-// The redirect URI (syncd://spotify-auth) must be registered in the Spotify Dashboard, and Expo Go
+// The redirect URI (syncd://spotify-callback) must be registered in the Spotify Dashboard, and Expo Go
 // uses exp:// addresses, so test this screen in the development build.
 
 WebBrowser.maybeCompleteAuthSession();
 
-const redirectUri = AuthSession.makeRedirectUri({ scheme: 'syncd', path: 'spotify-auth' });
+const redirectUri = AuthSession.makeRedirectUri({ scheme: 'syncd', path: 'spotify-callback' });
 
 export default function ConnectSpotifyScreen() {
   const [busy, setBusy] = useState(false);
