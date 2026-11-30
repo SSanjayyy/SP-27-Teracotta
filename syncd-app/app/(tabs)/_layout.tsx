@@ -6,13 +6,12 @@ import { colors } from '@/constants/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
-// The 4 core tabs. Keep this list at 4 — new screens go inside a tab
-// (e.g. app/(tabs)/library/playlist/[id].tsx), not as new tabs.
+// Exactly 3 tabs after the pivot: Pet, My Week, Settings. Other screens (check-in, adopt,
+// connect-spotify, legal) live outside the tabs in app/.
 const TABS: { name: string; title: string; icon: IconName; iconActive: IconName }[] = [
-  { name: 'index', title: 'Home', icon: 'home-outline', iconActive: 'home' },
-  { name: 'search', title: 'Search', icon: 'search-outline', iconActive: 'search' },
-  { name: 'library', title: 'Library', icon: 'library-outline', iconActive: 'library' },
-  { name: 'profile', title: 'Profile', icon: 'person-outline', iconActive: 'person' },
+  { name: 'index', title: 'Pet', icon: 'happy-outline', iconActive: 'happy' },
+  { name: 'week', title: 'My Week', icon: 'calendar-outline', iconActive: 'calendar' },
+  { name: 'settings', title: 'Settings', icon: 'settings-outline', iconActive: 'settings' },
 ];
 
 export default function TabLayout() {
@@ -20,7 +19,7 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.electricBright,
+        tabBarActiveTintColor: colors.electricGlow,
         tabBarInactiveTintColor: colors.textFaint,
         tabBarStyle: {
           backgroundColor: colors.surface,
@@ -36,7 +35,7 @@ export default function TabLayout() {
           options={{
             title: tab.title,
             tabBarIcon: ({ color, size, focused }) => (
-              <Ionicons name={focused ? tab.iconActive : tab.icon} size={size} color={color} />
+              <Ionicons name={focused ? tab.iconActive : tab.icon} size={size} color={color as string} />
             ),
           }}
         />

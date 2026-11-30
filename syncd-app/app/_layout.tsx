@@ -41,10 +41,14 @@ function RootNavigator() {
         contentStyle: { backgroundColor: colors.void },
       }}
     >
-      {/* Signed in → the 4 tabs. Signed out → login / sign up.
-          Expo Router redirects automatically when isSignedIn changes. */}
+      {/* Signed in → the 3 tabs (Pet checks Spotify + pet and sends you to Connect / Adopt).
+          Signed out → login / sign up. Expo Router redirects automatically when isSignedIn changes. */}
       <Stack.Protected guard={isSignedIn}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="connect-spotify" />
+        <Stack.Screen name="adopt" />
+        <Stack.Screen name="reminders-offer" />
+        <Stack.Screen name="check-in" options={{ presentation: 'modal' }} />
       </Stack.Protected>
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="(auth)" />

@@ -17,7 +17,7 @@ Briefs: `SANJAY_BRIEF.md`, `DONALTHEA_BRIEF.md`, `NOOR_BRIEF.md`, `STP_TEST_CASE
 ## Week 1: Nov 10 to 16 (foundations)
 
 **Maurice**
-- [ ] Nov 9 (late): Spotify dev app, owner on Premium, 5 testers allow-listed, redirect URI `syncd://spotify-auth` registered
+- [ ] Nov 9 (late): Spotify dev app, owner on Premium, 5 testers allow-listed, redirect URI `syncd://spotify-callback` registered
 - [ ] Nov 11: tables (pet, check-ins, daily summary, Spotify connection) + RLS, committed and pushed; schema posted for Sanjay
 - [ ] Nov 11: settle the mood model (5 tags shown directly, sleepy for missed days, no hunger or happiness in the API)
 - [ ] Nov 12: `spotify-auth` Edge Function (PKCE code exchange, tokens server-side) + `getRecentSongs`, `getTopArtists`, `getSpotifyStatus`

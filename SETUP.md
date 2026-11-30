@@ -69,6 +69,82 @@ git commit -m "Upgrade to Expo SDK 58"
 git push
 ```
 
+### New packages for the pet screens (run once, then commit)
+
+The pet screens (Connect Spotify, reminders, dev build) need these. Run from `syncd-app/`:
+
+```bash
+npx expo install expo-auth-session expo-web-browser expo-crypto expo-notifications expo-device expo-dev-client
+npx expo-doctor               # fix anything it reports, run again until clean
+npm run typecheck
+git add package.json package-lock.json
+git commit -m "Add auth-session, web-browser, notifications, dev-client"
+```
+
+`app.json` already lists `expo-web-browser` and `expo-notifications` under `plugins`
+and has the Android package `edu.kennesaw.syncd`, so `expo start` errors until the
+install above has run.
+
+### .env values
+
+Copy `.env.example` to `.env` and fill in:
+
+| Key | What |
+|---|---|
+| `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_KEY` | Supabase project URL + publishable key |
+| `EXPO_PUBLIC_SPOTIFY_CLIENT_ID` | Spotify app Client ID (never the secret) |
+| `EXPO_PUBLIC_DEMO_MODE` | `true` = fictional songs, no Spotify needed; everything else still works |
+
+**Fastest way to see every screen:** leave the Supabase keys empty and set
+`EXPO_PUBLIC_DEMO_MODE=true`. Tap "Continue without account", and the pet lives on
+the phone (it resets when the app restarts).
+
+### Development build (needed for Connect Spotify and reminders)
+
+Expo Go uses `exp://` addresses, so Spotify can't redirect back to it, and Expo Go
+doesn't support notifications properly since SDK 53. Real testing uses our own
+**development build**, which registers the `syncd://` scheme. The Spotify Dashboard
+must have the redirect URI `syncd://spotify-callback` registered.
+
+**Option A: cloud build with EAS (no Android Studio needed)**
+
+```bash
+npm install -g eas-cli
+eas login                         # free Expo account
+eas build:configure               # first time only; eas.json is already in the repo
+eas build --profile development --platform android
+```
+
+When it finishes, EAS prints a link and QR code to an `.apk`.
+
+**Option B: local build (needs Android Studio + an emulator or a phone with USB debugging)**
+
+```bash
+npx expo run:android
+```
+
+**Run it:** open the installed SYNCD dev app, then on your laptop:
+
+```bash
+npx expo start --dev-client       # add --tunnel on campus Wi-Fi
+```
+
+and scan the QR code with the SYNCD app (not Expo Go).
+
+### Installing the test build (for teammates and testers)
+
+1. Open the EAS build link Sanjay posts in the group chat on your **Android** phone
+   and download the `.apk`.
+2. Allow "Install unknown apps" for your browser when Android asks, then install.
+3. Make sure your Spotify email is on the tester allow-list (max 5 accounts):
+   send Sanjay your first name, last name and Spotify login email.
+4. For the dev build, also run `npx expo start --dev-client` on a laptop as above.
+   For a standalone test build with no laptop, Sanjay runs
+   `eas build --profile preview --platform android` and posts that link instead.
+
+iPhone: a dev build needs a paid Apple Developer account, so iPhone users test the
+web version (`npx expo start --web`) or demo mode on someone's Android phone.
+
 ### Useful commands
 
 | Command | What it does |
@@ -92,7 +168,7 @@ Your phone can't reach your laptop over the network. This is common on campus Wi
 ### Before the Supabase key is shared
 
 The login screen shows a **"Continue without account (dev only)"** button when
-there's no `.env` file. It drops you straight into the 4 tabs so you can build
+there's no `.env` file. It drops you straight into the app (Pet, My Week, Settings) so you can build
 screens. It disappears as soon as `.env` is filled in.
 
 ### Supabase dashboard settings (for whoever owns the project)
@@ -309,12 +385,15 @@ syncd-app/
 │   ├── (auth)/              # Shown when logged out
 │   │   ├── sign-in.tsx
 │   │   └── sign-up.tsx
-│   └── (tabs)/              # Shown when logged in — the 4 core tabs
-│       ├── _layout.tsx      # Tab bar
-│       ├── index.tsx        # Home
-│       ├── search.tsx
-│       ├── library.tsx
-│       └── profile.tsx      # Shows email + Log out
+│   ├── (tabs)/              # Shown when logged in — the 3 tabs
+│   │   ├── _layout.tsx      # Tab bar
+│   │   ├── index.tsx        # Pet (also sends you to Connect Spotify / Adopt if needed)
+│   │   ├── week.tsx         # My Week (weekly diary, coming by Nov 30)
+│   │   └── settings.tsx     # Spotify, reminders, log out, delete account
+│   ├── connect-spotify.tsx  # PKCE login -> Maurice's spotify-auth function
+│   ├── adopt.tsx            # Name the egg
+│   ├── reminders-offer.tsx  # Asks about reminders once, after adopting
+│   └── check-in/            # Modal: song.tsx -> mood.tsx -> result.tsx
 ├── components/              # AuthForm, shared UI (Screen, Button, Input…)
 ├── constants/theme.ts       # Midnight + Electric Blue colors
 ├── context/auth.tsx         # Session state, signIn / signUp / signOut
@@ -324,6 +403,6 @@ syncd-app/
 
 ### Adding screens
 
-Keep the tab bar at 4 tabs. New screens go inside a tab's folder, e.g.
-turn `library.tsx` into `library/index.tsx` and add `library/playlist/[id].tsx`
-with a `library/_layout.tsx` Stack.
+Keep the tab bar at exactly 3 tabs: Pet (`index`), My Week (`week`), Settings
+(`settings`). Other screens live in `app/` outside the tabs: `connect-spotify.tsx`,
+`adopt.tsx`, `reminders-offer.tsx`, and the `check-in/` modal (song -> mood -> result).

@@ -16,6 +16,23 @@ export const colors = {
   success: '#44B56E',
   warn: '#E09237',
   danger: '#E35151',
+
+  // Mood accents for check-in chips and the My Week calendar.
+  // PLACEHOLDERS until Donalthea's palette lands (same keys, just swap the hex).
+  moodJoyful: '#F2B441',
+  moodCalm: '#5DBB9A',
+  moodSleepy: '#8E9BD6',
+  moodFiredUp: '#E3704F',
+  moodThoughtful: '#B48AE0',
+} as const;
+
+// Mood color for check-in chips and the My Week list.
+export const moodColors = {
+  joyful: colors.moodJoyful,
+  calm: colors.moodCalm,
+  sleepy: colors.moodSleepy,
+  fired_up: colors.moodFiredUp,
+  thoughtful: colors.moodThoughtful,
 } as const;
 
 export const radius = {

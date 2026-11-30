@@ -150,7 +150,13 @@ export async function getSpotifyData(options: { refresh?: boolean } = {}): Promi
 
 /** Songs to pick the song of the day from, newest first (max 20). */
 export async function getRecentSongs(options: { refresh?: boolean } = {}): Promise<SpotifySong[]> {
-  return (await getSpotifyData(options)).recentlyPlayed;
+  // A song played several times in a row would show up more than once, so keep only the latest play.
+  const seen = new Set<string>();
+  return (await getSpotifyData(options)).recentlyPlayed.filter((song) => {
+    if (seen.has(song.spotifyTrackId)) return false;
+    seen.add(song.spotifyTrackId);
+    return true;
+  });
 }
 
 /** Top artists from the last ~4 weeks (max 20). */
