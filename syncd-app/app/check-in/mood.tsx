@@ -56,6 +56,7 @@ export default function MoodStep() {
                 key={m}
                 onPress={() => setMood(m)}
                 accessibilityRole="radio"
+                accessibilityLabel={MOOD_LABELS[m]}
                 accessibilityState={{ selected: on }}
                 style={[styles.chip, on && { backgroundColor: MOOD_COLORS[m], borderColor: MOOD_COLORS[m] }]}
               >
