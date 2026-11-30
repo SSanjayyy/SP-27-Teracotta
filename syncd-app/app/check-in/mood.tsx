@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { SongCard } from '@/components/SongCard';
 import { Button, Input, Notice, Screen, Title } from '@/components/ui';
-import { colors, radius, spacing } from '@/constants/theme';
+import { colors, moodColors, radius, spacing } from '@/constants/theme';
 import { scheduleDailyReminder } from '@/lib/notifications';
 import { MOODS, MOOD_LABELS, checkIn, type Mood } from '@/lib/pet';
 import { useCheckIn } from '@/context/checkin';
@@ -12,13 +12,7 @@ import { useCheckIn } from '@/context/checkin';
 // Step 2: mood (required) + optional note (max 140), then "Check in".
 // On a network error the picks stay so the user can just retry.
 
-const MOOD_COLORS: Record<Mood, string> = {
-  joyful: colors.moodJoyful,
-  calm: colors.moodCalm,
-  sleepy: colors.moodSleepy,
-  fired_up: colors.moodFiredUp,
-  thoughtful: colors.moodThoughtful,
-};
+const MOOD_COLORS: Record<Mood, string> = moodColors;
 
 const NOTE_MAX = 140;
 

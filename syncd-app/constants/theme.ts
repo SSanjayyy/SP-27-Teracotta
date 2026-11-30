@@ -26,6 +26,15 @@ export const colors = {
   moodThoughtful: '#B48AE0',
 } as const;
 
+// Mood color for check-in chips and the My Week list.
+export const moodColors = {
+  joyful: colors.moodJoyful,
+  calm: colors.moodCalm,
+  sleepy: colors.moodSleepy,
+  fired_up: colors.moodFiredUp,
+  thoughtful: colors.moodThoughtful,
+} as const;
+
 export const radius = {
   sm: 6,
   md: 10,
