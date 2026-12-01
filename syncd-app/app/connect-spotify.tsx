@@ -2,7 +2,7 @@ import * as AuthSession from 'expo-auth-session';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { SpotifyAttribution } from '@/components/SpotifyAttribution';
 import { Button, Muted, Notice, Screen, Title } from '@/components/ui';
@@ -16,8 +16,10 @@ import { SPOTIFY_CLIENT_ID, SPOTIFY_DISCOVERY, SPOTIFY_SCOPES, connectSpotify } 
 // uses exp:// addresses, so test this screen in the development build.
 
 WebBrowser.maybeCompleteAuthSession();
+const redirectUri = Platform.OS === 'web'
+  ? 'http://127.0.0.1:8081/spotify-callback'
+  : AuthSession.makeRedirectUri({ scheme: 'syncd', path: 'spotify-callback' });
 
-const redirectUri = AuthSession.makeRedirectUri({ scheme: 'syncd', path: 'spotify-callback' });
 
 export default function ConnectSpotifyScreen() {
   const [busy, setBusy] = useState(false);
