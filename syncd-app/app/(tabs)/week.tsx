@@ -29,6 +29,48 @@ function dayLabel(date: string, today: string) {
   return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
 }
 
+// Pet diary lines from the team's diary templates, kept to what a check-in tells us.
+// The pick is based on the date, so a day always shows the same line.
+const QUIET = [
+  'Today was a quiet one. I napped, stretched, and daydreamed about our next song.',
+  'Not much music today, so I counted clouds instead. Tomorrow might be a good song day!',
+  "A cozy do-nothing day. I'm rested and ready whenever you are.",
+];
+const SONG = [
+  'A little music went a long way today. {track} was my favorite part.',
+  "{artist} was our pick today, and I'm not mad about it one bit.",
+  'We picked {track} today. I think it might be our song.',
+];
+const STREAK = "That's {n} days in a row! I did a little dance when you weren't looking.";
+const SKIP = 'We took a little break today. Our streak is safe with me.';
+
+function pick<T>(list: T[], date: string): T {
+  const seed = date.split('-').reduce((sum, part) => sum + Number(part), 0);
+  return list[seed % list.length];
+}
+
+function diaryLine(day: Day, streak: number, isToday: boolean): string | null {
+  const { checkIn } = day;
+  if (!checkIn) return isToday ? null : pick(QUIET, day.date);
+  if (checkIn.wasSkipDay) return SKIP;
+  if (streak >= 3) return STREAK.replace('{n}', String(streak));
+  if (checkIn.trackName) {
+    return pick(SONG, day.date)
+      .replace('{track}', checkIn.trackName)
+      .replace('{artist}', checkIn.artistName ?? checkIn.trackName);
+  }
+  return null;
+}
+
+// Days in a row with a check-in, ending on each day (newest first list).
+function streaksFor(days: Day[]): number[] {
+  return days.map((_, i) => {
+    let count = 0;
+    for (let j = i; j < days.length && days[j].checkIn; j++) count++;
+    return count;
+  });
+}
+
 function topMood(days: Day[]): Mood | null {
   const counts = new Map<Mood, number>();
   for (const day of days) {
@@ -114,6 +156,7 @@ export default function WeekScreen() {
   }
 
   const mood = topMood(days);
+  const streaks = streaksFor(days);
 
   return (
     <Screen>
@@ -146,15 +189,20 @@ export default function WeekScreen() {
           </View>
         </View>
 
-        {days.map((day) => (
-          <DayRow key={day.date} day={day} label={dayLabel(day.date, today)} />
+        {days.map((day, i) => (
+          <DayRow
+            key={day.date}
+            day={day}
+            label={dayLabel(day.date, today)}
+            diary={diaryLine(day, streaks[i], day.date === today)}
+          />
         ))}
       </ScrollView>
     </Screen>
   );
 }
 
-function DayRow({ day, label }: { day: Day; label: string }) {
+function DayRow({ day, label, diary }: { day: Day; label: string; diary: string | null }) {
   const { checkIn, summary } = day;
   return (
     <View style={styles.day}>
@@ -173,6 +221,7 @@ function DayRow({ day, label }: { day: Day; label: string }) {
         <SongCard trackName={checkIn.trackName} artistName={checkIn.artistName ?? ''} albumArtUrl={checkIn.albumArtUrl} />
       ) : null}
       {checkIn?.note ? <Text style={styles.note}>"{checkIn.note}"</Text> : null}
+      {diary ? <Text style={styles.diary}>{diary}</Text> : null}
       {summary && summary.trackCount > 0 ? (
         <Text style={styles.recap}>
           {summary.trackCount} {summary.trackCount === 1 ? 'song' : 'songs'} played
@@ -211,4 +260,5 @@ const styles = StyleSheet.create({
   muted: { color: colors.textFaint, fontSize: 14 },
   note: { color: colors.textMuted, fontSize: 14, fontStyle: 'italic' },
   recap: { color: colors.textFaint, fontSize: 12 },
+  diary: { color: colors.electricGlow, fontSize: 14, lineHeight: 20 },
 });
