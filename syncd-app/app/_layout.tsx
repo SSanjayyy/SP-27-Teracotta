@@ -53,6 +53,8 @@ function RootNavigator() {
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
+      {/* Readable signed in or out, so people can see it before signing up. */}
+      <Stack.Screen name="privacy" />
     </Stack>
   );
 }

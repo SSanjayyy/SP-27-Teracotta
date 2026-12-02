@@ -56,6 +56,7 @@ export default function SettingsScreen() {
         await scheduleDailyReminder({
           petName: state?.pet.name ?? 'Your pet',
           checkedInToday: state?.pet.checkedInToday ?? false,
+          streakDays: state?.streak.current,
           prefs: saved,
         });
       }
@@ -195,6 +196,7 @@ export default function SettingsScreen() {
         <View style={styles.card}>
           <Text style={styles.muted}>SYNCD is not affiliated with Spotify.</Text>
           <Text style={styles.muted}>Version {Constants.expoConfig?.version ?? '0.1.0'}{isDemoMode ? ' · Demo mode' : ''}</Text>
+          <Button label="Privacy policy" variant="secondary" onPress={() => router.push('/privacy')} />
         </View>
 
         <Text style={styles.section}>Account</Text>

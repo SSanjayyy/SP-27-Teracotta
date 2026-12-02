@@ -34,7 +34,7 @@ export default function MoodStep() {
       const result = await checkIn(song, mood, note);
       setResult(result);
       // Today's done, so the next reminder moves to tomorrow.
-      scheduleDailyReminder({ petName: result.pet.name, checkedInToday: true }).catch(() => {});
+      scheduleDailyReminder({ petName: result.pet.name, checkedInToday: true, streakDays: result.streak.current }).catch(() => {});
       router.replace('/check-in/result');
     } catch (e: any) {
       setError(e?.message ?? "Couldn't check in. Your picks are saved, try again.");

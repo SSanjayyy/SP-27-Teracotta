@@ -70,9 +70,23 @@ export async function cancelReminders(): Promise<void> {
  * (Re)schedules the single reminder. Call after adopting, after each check-in, when Settings
  * change, and when the Pet tab opens. Does nothing unless reminders are on AND permission was given.
  */
+/**
+ * The reminder text, in the pet's own voice, from the team's approved reminder list
+ * (SYNCD Companion: Reminders and Diary). Always an invitation, never guilt. The sad art and
+ * any "I miss you" style lines are left out on purpose.
+ */
+export function reminderMessage(hour: number, streakDays = 0): string {
+  if (streakDays > 1) return `Your ${streakDays}-day streak is cheering you on. One song keeps it going!`;
+  if (hour < 12) return "Good morning! I'm warmed up and ready. Want to pick our song of the day?";
+  if (hour < 17) return "Psst... the perfect song for right now is out there. Let's go find it!";
+  return 'Cozy hour! Something mellow is waiting whenever you are.';
+}
+
 export async function scheduleDailyReminder(opts: {
   petName: string;
   checkedInToday: boolean;
+  /** Current streak, so the reminder can mention it. */
+  streakDays?: number;
   prefs?: ReminderPrefs;
 }): Promise<Date | null> {
   if (!supported) return null;
@@ -89,8 +103,8 @@ export async function scheduleDailyReminder(opts: {
 
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: 'SYNCD',
-      body: `${opts.petName} saved you a spot. Pick a song of the day when you're ready.`,
+      title: opts.petName,
+      body: reminderMessage(prefs.reminderHour, opts.streakDays),
     },
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.DATE,

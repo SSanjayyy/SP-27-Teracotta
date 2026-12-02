@@ -207,6 +207,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
               </Link>
             </View>
 
+            <Link href="/privacy" style={styles.privacyLink}>
+              Privacy policy
+            </Link>
+
             <Text style={styles.footer}>MADE FOR THE WAY YOU LISTEN</Text>
           </View>
         </ScrollView>
@@ -292,6 +296,13 @@ const styles = StyleSheet.create({
     color: colors.electricGlow,
     fontSize: 14,
     fontWeight: '700',
+  },
+  privacyLink: {
+    color: colors.textMuted,
+    fontSize: 13,
+    textAlign: 'center',
+    textDecorationLine: 'underline',
+    marginTop: spacing.md,
   },
   footer: {
     color: colors.textFaint,
