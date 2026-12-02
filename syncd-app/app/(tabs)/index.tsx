@@ -56,7 +56,7 @@ export default function PetScreen() {
         getMyKeepsakes(),
       ]);
       // Keep the one pending reminder in step with today (no-op unless the user opted in).
-      scheduleDailyReminder({ petName: state.pet.name, checkedInToday: state.pet.checkedInToday }).catch(() => {});
+      scheduleDailyReminder({ petName: state.pet.name, checkedInToday: state.pet.checkedInToday, streakDays: state.streak.current }).catch(() => {});
       setData({ state, today: todayRows[0] ?? null, keepsakes: keepsakes.map((k) => k.key) });
     } catch (e: any) {
       setError(e?.message ?? 'Something went wrong loading your pet.');

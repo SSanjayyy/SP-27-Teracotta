@@ -175,6 +175,7 @@ export function PetView({
           mood={characterMood}
           growth={growth}
           size={characterSize}
+          maxHeight={PET_MAX_HEIGHT}
         />
       </Animated.View>
 
@@ -182,6 +183,9 @@ export function PetView({
     </View>
   );
 }
+
+// Leaves room for the shadow under the pet inside the 280 tall stage.
+const PET_MAX_HEIGHT = 250;
 
 const styles = StyleSheet.create({
   stage: {

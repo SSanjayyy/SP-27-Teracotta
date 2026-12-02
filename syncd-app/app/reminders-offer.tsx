@@ -28,6 +28,7 @@ export default function RemindersOfferScreen() {
         await scheduleDailyReminder({
           petName: state?.pet.name ?? 'Your pet',
           checkedInToday: state?.pet.checkedInToday ?? false,
+          streakDays: state?.streak.current,
         });
       }
       finish();

@@ -21,6 +21,8 @@ type Props = {
   mood?: PetMood;
   size?: number;
   growth?: number;
+  /** Tallest the picture may be. Tall art like the egg shrinks to fit instead of spilling out. */
+  maxHeight?: number;
 };
 
 export function PetCharacter({
@@ -28,6 +30,7 @@ export function PetCharacter({
   mood = 'happy',
   size = 220,
   growth = 0,
+  maxHeight,
 }: Props) {
   const source =
     stage === 'egg'
@@ -51,8 +54,10 @@ export function PetCharacter({
               ? 291 / 340
               : 229 / 340;
 
+  const height = maxHeight ? Math.min(size / ratio, maxHeight) : size / ratio;
+
   return (
-    <View style={[styles.wrap, { width: size, height: size / ratio }]}>
+    <View style={[styles.wrap, { width: height * ratio, height }]}>
       <Image source={source} resizeMode="contain" style={styles.image} />
     </View>
   );
