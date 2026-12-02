@@ -41,10 +41,6 @@ export function PetView({
   const sleeping = missedDays > 0;
   const characterMood: PetMood = sleeping ? 'sleepy' : MOOD_MAP[mood];
 
-  // Keep the genre color prop compatible with the team's screens.
-  // The original character artwork retains its designed colors.
-  void colorKey;
-
   useEffect(() => {
     const loop = Animated.loop(
       Animated.sequence([
@@ -143,7 +139,8 @@ export function PetView({
         sleeping ? 'sleepy' : mood.replace('_', ' ')
       }`}
     >
-      {sleeping ? (
+      {/* The sleepy baby art already has its own zzz drawn in. */}
+      {sleeping && stage !== 'baby' ? (
         <Animated.Text
           style={[
             styles.zzz,
@@ -174,6 +171,7 @@ export function PetView({
           stage={stage}
           mood={characterMood}
           growth={growth}
+          colorKey={colorKey}
           size={characterSize}
           maxHeight={PET_MAX_HEIGHT}
         />
