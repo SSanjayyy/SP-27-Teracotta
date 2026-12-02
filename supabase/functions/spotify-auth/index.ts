@@ -26,6 +26,10 @@ import {
   type SpotifyMe,
 } from '../_shared/spotify.ts';
 
+// Spotify development mode only lets in up to 5 listed accounts, so everyone else lands here.
+const NOT_ON_TESTER_LIST =
+  "This Spotify account isn't on SYNCD's tester list yet. Ask the SYNCD team to add your Spotify email, then try again.";
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return fail(405, 'method_not_allowed', 'Use POST.');
@@ -88,6 +92,9 @@ Deno.serve(async (req) => {
   } catch (err) {
     if (err instanceof SpotifyError) {
       // 403 from /me usually means this Spotify account isn't on the app's dev-mode user list.
+      if (err.code === 'spotify_forbidden') {
+        return fail(403, err.code, NOT_ON_TESTER_LIST);
+      }
       const status = err.status >= 500 ? 502 : 400;
       return fail(status, err.code, err.message);
     }
