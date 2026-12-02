@@ -1,11 +1,12 @@
 import Constants from 'expo-constants';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Button, Input, Notice, Screen, TabHeader } from '@/components/ui';
 import { colors, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/context/auth';
+import { confirmAction } from '@/lib/confirm';
 import { isDemoMode } from '@/lib/mockData';
 import { cancelReminders, hourLabel, isQuietHour, requestPermission, scheduleDailyReminder } from '@/lib/notifications';
 import { getMyPet } from '@/lib/pet';
@@ -86,10 +87,12 @@ export default function SettingsScreen() {
   };
 
   const confirmDelete = () => {
-    Alert.alert('Delete your account?', 'This permanently deletes your pet, check-ins and Spotify connection. It cannot be undone.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Continue', style: 'destructive', onPress: () => setDeleteStep(true) },
-    ]);
+    confirmAction({
+      title: 'Delete your account?',
+      message: 'This permanently deletes your pet, check-ins and Spotify connection. It cannot be undone.',
+      confirmLabel: 'Continue',
+      onConfirm: () => setDeleteStep(true),
+    });
   };
 
   const doDelete = async () => {
@@ -108,29 +111,23 @@ export default function SettingsScreen() {
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const confirmDisconnect = () => {
-    Alert.alert(
-      'Disconnect Spotify?',
-      'This deletes all your Spotify songs and history from SYNCD. Your pet stays.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Disconnect',
-          style: 'destructive',
-          onPress: async () => {
-            setBusy(true);
-            setError(null);
-            try {
-              await disconnectSpotify();
-              await load();
-            } catch (e: any) {
-              setError(e?.message ?? "Couldn't disconnect Spotify.");
-            } finally {
-              setBusy(false);
-            }
-          },
-        },
-      ]
-    );
+    confirmAction({
+      title: 'Disconnect Spotify?',
+      message: 'This deletes all your Spotify songs and history from SYNCD. Your pet stays.',
+      confirmLabel: 'Disconnect',
+      onConfirm: async () => {
+        setBusy(true);
+        setError(null);
+        try {
+          await disconnectSpotify();
+          await load();
+        } catch (e: any) {
+          setError(e?.message ?? "Couldn't disconnect Spotify.");
+        } finally {
+          setBusy(false);
+        }
+      },
+    });
   };
 
   const onLogOut = async () => {
