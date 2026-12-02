@@ -52,7 +52,7 @@ export default function ConnectSpotifyScreen() {
           const msg = String(e?.message ?? '');
           setError(
             /403|allow|not registered|developer/i.test(msg)
-              ? "This Spotify account isn't on the tester list yet. Send your Spotify email to Sanjay to be added."
+              ? "This Spotify account isn't on SYNCD's tester list yet. Ask the SYNCD team to add your Spotify email, then try again."
               : msg || "Couldn't connect Spotify. Please try again."
           );
         })
