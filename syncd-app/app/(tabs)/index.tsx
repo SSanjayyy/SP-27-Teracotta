@@ -3,13 +3,15 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { ProgressBar } from '@/components/PetUI';
 import { PetView } from '@/components/PetView';
 import { SongCard } from '@/components/SongCard';
 import { SpotifyAttribution, spotifyTrackUrl } from '@/components/SpotifyAttribution';
 import { Button, ErrorState, LoadingState, Screen, TabHeader } from '@/components/ui';
-import { colors, radius, spacing } from '@/constants/theme';
+import { colors, moodColors, radius, spacing } from '@/constants/theme';
 import { isDemoMode } from '@/lib/mockData';
 import {
+  MOOD_LABELS,
   PET_RULES,
   getMyCheckIns,
   getMyKeepsakes,
@@ -93,6 +95,7 @@ export default function PetScreen() {
 
   if (!data) return null;
   const { pet, streak } = data.state;
+  const shownMood = pet.missedDays > 0 ? 'sleepy' : pet.mood;
 
   return (
     <Screen>
@@ -104,7 +107,8 @@ export default function PetScreen() {
       >
         <TabHeader title="Pet" demo={isDemoMode} />
 
-        <View style={styles.petArea}>
+        <View style={styles.hero}>
+          <View style={styles.glow} />
           <PetView
             stage={pet.stage}
             mood={pet.mood}
@@ -113,23 +117,34 @@ export default function PetScreen() {
             growth={pet.growth}
           />
           <Text style={styles.name}>{pet.name}</Text>
-          <Text style={styles.streak}>
-            {streak.current} {streak.current === 1 ? 'day' : 'days'} in a row
-          </Text>
-          <View style={styles.pills}>
-            <Pill icon="bed-outline" text={`${streak.skipDaysAvailable} skip ${streak.skipDaysAvailable === 1 ? 'day' : 'days'} saved`} />
-            {pet.nextStageAt ? (
-              <Pill icon="sparkles-outline" text={`${Math.max(0, pet.nextStageAt - pet.growth)} more to grow up`} />
-            ) : null}
+          <View style={[styles.moodChip, { backgroundColor: moodColors[shownMood] }]}>
+            <Text style={styles.moodChipText}>Feeling {MOOD_LABELS[shownMood].toLowerCase()}</Text>
           </View>
-          {streak.skipDayPending ? (
-            <Text style={styles.gentle}>Yesterday was a skip day, your streak is safe.</Text>
+          {pet.nextStageAt ? (
+            <View style={styles.progress}>
+              <ProgressBar
+                label={pet.stage === 'egg' ? 'Hatching' : 'Growing up'}
+                value={Math.round((pet.growth / pet.nextStageAt) * 100)}
+              />
+            </View>
           ) : null}
         </View>
 
+        <View style={styles.stats}>
+          <Stat icon="flame" value={streak.current} label="day streak" />
+          <Stat icon="bed" value={streak.skipDaysAvailable} label={streak.skipDaysAvailable === 1 ? 'skip day' : 'skip days'} />
+          <Stat icon="heart" value={pet.growth} label="days together" />
+        </View>
+        {streak.skipDayPending ? (
+          <Text style={styles.gentle}>Yesterday was a skip day, your streak is safe.</Text>
+        ) : null}
+
         {pet.checkedInToday ? (
-          <View style={styles.todayBox}>
-            <Text style={styles.sectionTitle}>Today's song</Text>
+          <View style={styles.card}>
+            <View style={styles.cardHeader}>
+              <Text style={styles.cardTitle}>Today's song</Text>
+              <Ionicons name="checkmark-circle" size={20} color={colors.success} />
+            </View>
             {data.today?.trackName ? (
               <>
                 <SongCard
@@ -144,7 +159,10 @@ export default function PetScreen() {
             <Text style={styles.seeYou}>See you tomorrow</Text>
           </View>
         ) : (
-          <Button label="Today's check-in" size="lg" onPress={() => router.push('/check-in/song')} />
+          <View style={styles.cta}>
+            <Text style={styles.ctaText}>{pet.name} is waiting for today's song.</Text>
+            <Button label="Today's check-in" size="lg" icon="musical-notes" onPress={() => router.push('/check-in/song')} />
+          </View>
         )}
 
         <Text style={styles.sectionTitle}>Keepsakes</Text>
@@ -153,8 +171,10 @@ export default function PetScreen() {
             const have = data.keepsakes.includes(slot.key);
             return (
               <View key={slot.key} style={[styles.slot, have && styles.slotHave]}>
-                <Ionicons name={slot.icon} size={28} color={have ? colors.text : colors.textFaint} />
-                <Text style={styles.slotText}>{have ? slot.label : 'Soon'}</Text>
+                <View style={[styles.slotIcon, have && styles.slotIconHave]}>
+                  <Ionicons name={have ? slot.icon : 'lock-closed'} size={22} color={have ? colors.electricGlow : colors.textFaint} />
+                </View>
+                <Text style={[styles.slotText, have && styles.slotTextHave]}>{slot.label}</Text>
               </View>
             );
           })}
@@ -167,47 +187,93 @@ export default function PetScreen() {
   );
 }
 
-function Pill({ icon, text }: { icon: 'bed-outline' | 'sparkles-outline'; text: string }) {
+function Stat({ icon, value, label }: { icon: 'flame' | 'bed' | 'heart'; value: number; label: string }) {
   return (
-    <View style={styles.pill}>
-      <Ionicons name={icon} size={14} color={colors.textMuted} />
-      <Text style={styles.pillText}>{text}</Text>
+    <View style={styles.stat}>
+      <Ionicons name={icon} size={18} color={colors.electricGlow} />
+      <Text style={styles.statValue}>{value}</Text>
+      <Text style={styles.statLabel}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   content: { paddingBottom: spacing.xl, gap: spacing.md },
-  petArea: { alignItems: 'center', gap: spacing.xs, marginVertical: spacing.md },
-  name: { color: colors.text, fontSize: 26, fontWeight: '800' },
-  streak: { color: colors.textMuted, fontSize: 16, fontWeight: '600' },
-  pills: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm, flexWrap: 'wrap', justifyContent: 'center' },
-  pill: {
-    flexDirection: 'row',
+  hero: {
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
+    gap: spacing.sm,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.lg,
+    paddingHorizontal: spacing.md,
+    borderRadius: 28,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: 'hidden',
+  },
+  // Soft blue light behind the pet.
+  glow: {
+    position: 'absolute',
+    top: 30,
+    width: 260,
+    height: 260,
+    borderRadius: 130,
+    backgroundColor: colors.electricDim,
+  },
+  name: { color: colors.text, fontSize: 28, fontWeight: '800', marginTop: -spacing.sm },
+  moodChip: { paddingHorizontal: spacing.md, paddingVertical: 5, borderRadius: radius.lg },
+  moodChipText: { color: colors.void, fontSize: 13, fontWeight: '800' },
+  progress: { alignSelf: 'stretch', marginTop: spacing.sm },
+  stats: { flexDirection: 'row', gap: spacing.sm },
+  stat: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 2,
+    paddingVertical: spacing.md,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  pillText: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
-  gentle: { color: colors.textMuted, fontSize: 14, marginTop: spacing.sm, textAlign: 'center' },
-  todayBox: { gap: spacing.sm },
+  statValue: { color: colors.text, fontSize: 22, fontWeight: '800' },
+  statLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
+  gentle: { color: colors.textMuted, fontSize: 14, textAlign: 'center' },
+  card: {
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  cardTitle: { color: colors.text, fontSize: 17, fontWeight: '700' },
+  cta: { gap: spacing.sm },
+  ctaText: { color: colors.textMuted, fontSize: 15, textAlign: 'center' },
   sectionTitle: { color: colors.text, fontSize: 18, fontWeight: '700', marginTop: spacing.sm },
-  seeYou: { color: colors.electricGlow, fontSize: 16, fontWeight: '700', textAlign: 'center', marginTop: spacing.sm },
+  seeYou: { color: colors.electricGlow, fontSize: 16, fontWeight: '700', textAlign: 'center' },
   shelf: { flexDirection: 'row', gap: spacing.sm },
   slot: {
     flex: 1,
     alignItems: 'center',
-    gap: spacing.xs,
+    gap: spacing.sm,
     paddingVertical: spacing.md,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderStyle: 'dashed',
     borderColor: colors.borderStrong,
   },
-  slotHave: { borderStyle: 'solid', backgroundColor: colors.surface },
-  slotText: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
+  slotHave: { borderStyle: 'solid', borderColor: colors.electric, backgroundColor: colors.surface },
+  slotIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+  },
+  slotIconHave: { backgroundColor: colors.electricDim },
+  slotText: { color: colors.textFaint, fontSize: 12, fontWeight: '600' },
+  slotTextHave: { color: colors.text },
   caption: { color: colors.textFaint, fontSize: 12, textAlign: 'center' },
 });

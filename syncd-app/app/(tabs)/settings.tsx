@@ -238,8 +238,8 @@ const styles = StyleSheet.create({
   stepBtn: { color: colors.electricGlow, fontSize: 24, fontWeight: '700', width: 24, textAlign: 'center' },
   stepValue: { color: colors.text, fontSize: 15, fontWeight: '600', minWidth: 56, textAlign: 'center' },
   content: { paddingBottom: spacing.xl, gap: spacing.sm },
-  section: { color: colors.text, fontSize: 18, fontWeight: '700', marginTop: spacing.md },
-  card: { backgroundColor: colors.surface, borderRadius: radius.md, padding: spacing.md, gap: spacing.sm },
+  section: { color: colors.textFaint, fontSize: 12, fontWeight: '800', letterSpacing: 1.2, textTransform: 'uppercase', marginTop: spacing.lg, marginLeft: spacing.xs },
+  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.md, gap: spacing.sm, borderWidth: 1, borderColor: colors.border },
   text: { color: colors.text, fontSize: 15 },
-  muted: { color: colors.textFaint, fontSize: 13 },
+  muted: { color: colors.textMuted, fontSize: 14 },
 });

@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import type { ComponentProps, ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -16,7 +17,8 @@ import { colors, radius, spacing } from '@/constants/theme';
 export function Screen({ children }: { children: ReactNode }) {
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
-      {children}
+      {/* On wide screens (web on a laptop) keep the app in a phone-width column. */}
+      <View style={styles.column}>{children}</View>
     </SafeAreaView>
   );
 }
@@ -52,6 +54,8 @@ type ButtonProps = {
   fullWidth?: boolean;
   size?: 'sm' | 'md' | 'lg';
   variant?: 'primary' | 'secondary' | 'destructive' | 'text';
+  /** Optional icon shown before the label. */
+  icon?: ComponentProps<typeof Ionicons>['name'];
 };
 
 /** Reusable button with consistent variants, sizes, and loading states. */
@@ -63,6 +67,7 @@ export function Button({
   fullWidth = true,
   size = 'md',
   variant = 'primary',
+  icon,
 }: ButtonProps) {
   const isDisabled = disabled || loading;
 
@@ -90,14 +95,23 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={colors.text} />
       ) : (
-        <Text
-          style={[
-            styles.buttonLabel,
-            variant === 'text' && styles.buttonTextVariant,
-          ]}
-        >
-          {label}
-        </Text>
+        <>
+          {icon ? (
+            <Ionicons
+              name={icon}
+              size={size === 'lg' ? 20 : 17}
+              color={variant === 'text' ? colors.electricGlow : colors.text}
+            />
+          ) : null}
+          <Text
+            style={[
+              styles.buttonLabel,
+              variant === 'text' && styles.buttonTextVariant,
+            ]}
+          >
+            {label}
+          </Text>
+        </>
       )}
     </Pressable>
   );
@@ -129,6 +143,12 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.void,
     paddingHorizontal: spacing.md,
+  },
+  column: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 560,
+    alignSelf: 'center',
   },
 
   title: {

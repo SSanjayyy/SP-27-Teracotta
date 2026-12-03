@@ -71,6 +71,11 @@ function streaksFor(days: Day[]): number[] {
   });
 }
 
+function weekdayLetter(date: string) {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'narrow' });
+}
+
 function topMood(days: Day[]): Mood | null {
   const counts = new Map<Mood, number>();
   for (const day of days) {
@@ -177,14 +182,16 @@ export default function WeekScreen() {
           </Text>
           <View style={styles.dots}>
             {[...days].reverse().map((d) => (
-              <View
-                key={d.date}
-                accessibilityLabel={`${dayLabel(d.date, today)}: ${d.checkIn?.mood ? MOOD_LABELS[d.checkIn.mood] : 'no check-in'}`}
-                style={[
-                  styles.dot,
-                  d.checkIn?.mood ? { backgroundColor: moodColors[d.checkIn.mood], borderColor: moodColors[d.checkIn.mood] } : null,
-                ]}
-              />
+              <View key={d.date} style={styles.dotCol}>
+                <View
+                  accessibilityLabel={`${dayLabel(d.date, today)}: ${d.checkIn?.mood ? MOOD_LABELS[d.checkIn.mood] : 'no check-in'}`}
+                  style={[
+                    styles.dot,
+                    d.checkIn?.mood ? { backgroundColor: moodColors[d.checkIn.mood], borderColor: moodColors[d.checkIn.mood] } : null,
+                  ]}
+                />
+                <Text style={[styles.dotDay, d.date === today && styles.dotToday]}>{weekdayLetter(d.date)}</Text>
+              </View>
             ))}
           </View>
         </View>
@@ -205,7 +212,7 @@ export default function WeekScreen() {
 function DayRow({ day, label, diary }: { day: Day; label: string; diary: string | null }) {
   const { checkIn, summary } = day;
   return (
-    <View style={styles.day}>
+    <View style={[styles.day, checkIn?.mood ? { borderLeftColor: moodColors[checkIn.mood] } : null]}>
       <View style={styles.dayHeader}>
         <Text style={styles.dayLabel}>{label}</Text>
         {checkIn?.mood ? (
@@ -238,20 +245,28 @@ const styles = StyleSheet.create({
   summary: {
     alignItems: 'center',
     gap: spacing.xs,
-    padding: spacing.md,
-    borderRadius: radius.lg,
+    padding: spacing.lg,
+    borderRadius: 24,
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  summaryBig: { color: colors.text, fontSize: 24, fontWeight: '800' },
+  summaryBig: { color: colors.text, fontSize: 28, fontWeight: '800' },
   summaryText: { color: colors.textMuted, fontSize: 15 },
-  dots: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
-  dot: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: colors.borderStrong },
+  dots: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.md },
+  dotCol: { alignItems: 'center', gap: 6 },
+  dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: colors.borderStrong },
+  dotDay: { color: colors.textFaint, fontSize: 11, fontWeight: '700' },
+  dotToday: { color: colors.electricGlow },
   day: {
     gap: spacing.sm,
     padding: spacing.md,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
+    borderLeftWidth: 4,
+    borderLeftColor: colors.borderStrong,
   },
   dayHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   dayLabel: { color: colors.text, fontSize: 16, fontWeight: '700' },
