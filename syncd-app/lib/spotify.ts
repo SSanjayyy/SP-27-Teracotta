@@ -77,8 +77,14 @@ let cache: { at: number; data: SpotifyData } | null = null;
 const CACHE_MS = 60_000;
 
 // Calls an edge function and turns its { error, message } replies into a readable Error.
-async function invoke<T>(name: string, body: Record<string, unknown>): Promise<T> {
+async function invoke<T>(name: string, body: Record<string, unknown>, retried = false): Promise<T> {
   const { data, error } = await supabase.functions.invoke(name, { body });
+  // 503 comes from Supabase while a sleeping function wakes up, before our code runs,
+  // so nothing was used up (like Spotify's one-time login code) and one retry is safe.
+  if (!retried && error instanceof FunctionsHttpError && error.context.status === 503) {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    return invoke<T>(name, body, true);
+  }
   if (error) {
     let message = error.message;
     if (error instanceof FunctionsHttpError) {
