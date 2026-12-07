@@ -4,6 +4,8 @@ SYNCD is a music journal with a virtual pet that lives next to Spotify. Once a d
 
 Built for CS 4850 Senior Project, Section 01, Fall 2026, Kennesaw State University. Instructor: Sharon Perry.
 
+**Project website:** https://drain1ly.github.io/SP27-Teracotta-SYNCD/ (final report, presentation video, and project documents)
+
 ## What it does
 
 - **Accounts:** sign up, log in, stay logged in, log out.
